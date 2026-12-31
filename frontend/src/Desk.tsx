@@ -91,7 +91,7 @@ export function Desk({
   api: AxiosInstance;
   data: Workspace;
   page: string;
-  mutate: (path: string, body: unknown) => Promise<void>;
+  mutate: (path: string, body: unknown) => Promise<boolean>;
   report: (e: unknown) => void;
 }) {
   const [ops, put] = useState<Operations>();
@@ -212,36 +212,43 @@ export function Desk({
             </div>
           ))}
         </section>
-        <section>
-          <h2>Manage people</h2>
-          <p>You need the master password for any change here.</p>
-          <form className="line" onSubmit={submit("/accounts")}>
-            <select name="target">
-              {data.operators.map((u) => (
-                <option key={u.name}>{u.name}</option>
-              ))}
-            </select>
-            <select name="action">
-              {["verify", "viewer", "analyst", "admin", "remove", "rotate"].map(
-                (x) => (
+        {import.meta.env.MODE !== "demo" && (
+          <section>
+            <h2>Manage people</h2>
+            <p>You need the master password for any change here.</p>
+            <form className="line" onSubmit={submit("/accounts")}>
+              <select name="target">
+                {data.operators.map((u) => (
+                  <option key={u.name}>{u.name}</option>
+                ))}
+              </select>
+              <select name="action">
+                {[
+                  "verify",
+                  "viewer",
+                  "analyst",
+                  "admin",
+                  "remove",
+                  "rotate",
+                ].map((x) => (
                   <option key={x}>{x}</option>
-                ),
-              )}
-            </select>
-            <input
-              required
-              name="master"
-              placeholder="Master password"
-              type="password"
-            />
-            <input
-              name="replacement"
-              type="password"
-              placeholder="Replacement for rotation"
-            />
-            <button>Apply</button>
-          </form>
-        </section>
+                ))}
+              </select>
+              <input
+                required
+                name="master"
+                placeholder="Master password"
+                type="password"
+              />
+              <input
+                name="replacement"
+                type="password"
+                placeholder="Replacement for rotation"
+              />
+              <button>Apply</button>
+            </form>
+          </section>
+        )}
       </>
     );
   if (page === "Observability")

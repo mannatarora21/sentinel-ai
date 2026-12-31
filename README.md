@@ -2,6 +2,8 @@
 
 Spot cyber threats, see why they matter and decide what to do.
 
+**Try it:** https://mannatarora21.github.io/sentinel-ai/
+
 ![Sentinel AI on a laptop and a phone](docs/sentinel-ai.png)
 
 Every alert gets a risk score from 0 to 100. The risky ones wait for a person, who confirms the threat or marks it as a false alarm. The model can learn from those decisions.
@@ -47,6 +49,12 @@ python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
 Run the tests with `python -m pytest -q`.
+
+## The online demo
+
+GitHub Pages has no server, so the demo runs in your browser. It uses the same starting models, saved as JSON, and gives the same scores as the Python code. Alerts are made up and stay in your browser tab. Accounts, learning from reviews, PDF export and the assistant need the full app.
+
+To build it, run `npm run build:demo` inside `frontend`. The files go to `online-demo`.
 
 ## Built with
 

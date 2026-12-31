@@ -129,6 +129,11 @@ export type Workspace = {
   }[];
 };
 const api = axios.create({ baseURL: "/api" });
+// "npm run build:demo" makes the online demo, which has no server.
+const demo = import.meta.env.MODE === "demo";
+if (demo)
+  api.defaults.adapter = async (config) =>
+    (await import("./demo/server.js")).default(config);
 const date = (n: number) =>
   new Date(n * 1000).toLocaleString([], {
     month: "short",
@@ -140,7 +145,12 @@ const risk = (n: number) => <b className={"risk " + level(n)}>{n}</b>;
 function brand() {
   return (
     <div className="brand">
-      <img width="30" height="30" src="/mark.svg" alt="" />
+      <img
+        width="30"
+        height="30"
+        src={import.meta.env.BASE_URL + "mark.svg"}
+        alt=""
+      />
       Sentinel AI
     </div>
   );
@@ -149,7 +159,7 @@ function App() {
   const page =
     decodeURIComponent(useLocation().pathname.slice(1)) || "Overview";
   const [data, set] = useState<Workspace>(),
-    [token, auth] = useState(sessionStorage.sentinel || ""),
+    [token, auth] = useState(demo ? "demo" : sessionStorage.sentinel || ""),
     [live, online] = useState(false);
   const [band, setBand] = useState("All"),
     [since, setSince] = useState(""),
@@ -181,11 +191,12 @@ function App() {
   api.defaults.headers.common.Authorization = token ? "Bearer " + token : "";
   const reload = async () => {
     const r = await api.get("/workspace");
-    if (sessionStorage.sentinel === token) set(r.data);
+    if (demo || sessionStorage.sentinel === token) set(r.data);
   };
   useEffect(() => {
     if (!token) return;
     void reload().catch(report);
+    if (demo) return;
     const socket = new WebSocket(
       (location.protocol === "https:" ? "wss://" : "ws://") +
         location.host +
@@ -241,8 +252,10 @@ function App() {
         await reload();
         show(null);
       }
+      return true;
     } catch (e) {
       report(e);
+      return false;
     } finally {
       wait(false);
     }
@@ -252,8 +265,9 @@ function App() {
       e.preventDefault();
       const f = e.currentTarget;
       const fields = Object.fromEntries(new FormData(f));
-      void mutate(path, path === "/inspect" ? fields.file : fields);
-      if (path !== "/session") f.reset();
+      void mutate(path, path === "/inspect" ? fields.file : fields).then(
+        (saved) => saved && path !== "/session" && f.reset(),
+      );
     };
   }
   const warning = error && (
@@ -389,10 +403,12 @@ function App() {
               {user.name}
               <small>{user.role}</small>
             </span>
-            <button onClick={logout}>
-              <LogOut size={16} />
-              Sign out
-            </button>
+            {!demo && (
+              <button onClick={logout}>
+                <LogOut size={16} />
+                Sign out
+              </button>
+            )}
           </div>
         </nav>
       </aside>
@@ -410,7 +426,11 @@ function App() {
               <p>
                 {page === "Overview" ? (
                   <span className={live ? "status" : "status off"}>
-                    {live ? "Watching live" : "Checking every 30 seconds"}
+                    {demo
+                      ? "Online demo with made-up alerts"
+                      : live
+                        ? "Watching live"
+                        : "Checking every 30 seconds"}
                   </span>
                 ) : (
                   about[page]
@@ -693,45 +713,47 @@ function App() {
                   from <strong>{trained}</strong> of your reviews. The score
                   helps you sort alerts. It does not prove an attack.
                 </p>
-                {admin && (
+                {admin && !demo && (
                   <button disabled={busy} onClick={() => mutate("/train", {})}>
                     Learn from my reviews
                   </button>
                 )}
               </section>
-              <section>
-                <h2>Ask about the alerts</h2>
-                <p>
-                  Needs Ollama running on this computer. It only gets your
-                  question and the number of alerts.
-                </p>
-                <form className="line" onSubmit={submit("/ask")}>
-                  <input
-                    name="prompt"
-                    required
-                    placeholder="What should I look at first?"
-                    onChange={(e) => setTopic(e.target.value)}
-                  />
-                  <label>
-                    <input type="checkbox" name="search" /> Also search
-                    DuckDuckGo
-                  </label>
-                  <button disabled={busy}>Ask</button>
-                </form>
-                <pre>{reply}</pre>
-                {topic && (
-                  <a
-                    target="_blank"
-                    rel="noreferrer"
-                    href={
-                      "https://www.youtube.com/results?search_query=" +
-                      encodeURIComponent(topic)
-                    }
-                  >
-                    Find related videos on YouTube ↗
-                  </a>
-                )}
-              </section>
+              {!demo && (
+                <section>
+                  <h2>Ask about the alerts</h2>
+                  <p>
+                    Needs Ollama running on this computer. It only gets your
+                    question and the number of alerts.
+                  </p>
+                  <form className="line" onSubmit={submit("/ask")}>
+                    <input
+                      name="prompt"
+                      required
+                      placeholder="What should I look at first?"
+                      onChange={(e) => setTopic(e.target.value)}
+                    />
+                    <label>
+                      <input type="checkbox" name="search" /> Also search
+                      DuckDuckGo
+                    </label>
+                    <button disabled={busy}>Ask</button>
+                  </form>
+                  <pre>{reply}</pre>
+                  {topic && (
+                    <a
+                      target="_blank"
+                      rel="noreferrer"
+                      href={
+                        "https://www.youtube.com/results?search_query=" +
+                        encodeURIComponent(topic)
+                      }
+                    >
+                      Find related videos on YouTube ↗
+                    </a>
+                  )}
+                </section>
+              )}
             </>
           )}
           {page === "Inspection" && (
@@ -784,7 +806,7 @@ function App() {
                 Confirming moves a score range up and dismissing moves it down.
                 This is only a guide. It never blocks anything.
               </p>
-              {admin && (
+              {admin && !demo && (
                 <button
                   onClick={() =>
                     mutate("/learning", { active: !data.automatic })
@@ -812,7 +834,12 @@ function App() {
           {page === "Intelligence" && write && (
             <IntelFeed api={api} report={report} />
           )}
-          <footer>Example data is made up. By Mannat Arora</footer>
+          <footer>
+            {demo
+              ? "Everything here is made up and stays in this browser tab. Learning from reviews, PDF export and accounts need the full app. "
+              : "Example data is made up. "}
+            By Mannat Arora
+          </footer>
         </div>
       </main>
       {modal !== null && (
@@ -952,12 +979,17 @@ function App() {
                       )}
                       <h2>Save the evidence</h2>
                       <div className="line">
-                        {["json", "pdf", "pcap"].map((f) => (
-                          <button key={f} onClick={() => download(selected, f)}>
-                            <Download size={16} />
-                            {f.toUpperCase()}
-                          </button>
-                        ))}
+                        {(demo ? ["json"] : ["json", "pdf", "pcap"]).map(
+                          (f) => (
+                            <button
+                              key={f}
+                              onClick={() => download(selected, f)}
+                            >
+                              <Download size={16} />
+                              {f.toUpperCase()}
+                            </button>
+                          ),
+                        )}
                       </div>
                     </>
                   )}

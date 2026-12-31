@@ -5,7 +5,9 @@
   "version": "2.0.0",
   "scripts": {
     "build": "tsc --noEmit && vite build",
-    "dev": "vite"
+    "dev": "vite",
+    "build:demo": "tsc --noEmit && vite build --mode demo --base=/sentinel-ai/ --outDir ../online-demo --emptyOutDir",
+    "check:demo": "node src/demo/check.js"
   },
   "dependencies": {
     "react": "19.1.0",

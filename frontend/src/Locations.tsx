@@ -10,7 +10,7 @@ export function Locations({
   report,
 }: {
   data: Workspace;
-  mutate: (path: string, body: unknown) => Promise<void>;
+  mutate: (path: string, body: unknown) => Promise<boolean>;
   api: AxiosInstance;
   report: (e: unknown) => void;
 }) {
