@@ -830,3 +830,8 @@ th:first-child {
     font-size: 30px;
   }
 }
+
+.login > .brand {
+  grid-column: 1 / -1;
+  place-self: center;
+}

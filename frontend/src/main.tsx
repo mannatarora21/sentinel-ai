@@ -275,6 +275,7 @@ function App() {
       {error} <X size={16} />
     </button>
   );
+  if (demo && !data) return <main className="login">{brand()}</main>;
   if (!token || !data)
     return (
       <main className="login">
